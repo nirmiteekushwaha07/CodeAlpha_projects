@@ -1,0 +1,371 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import json, os, random
+
+APP_NAME = "WORDORA"
+DATA_FILE = "wordora_progress.json"
+
+BG = "#FFF8F4"
+PANEL = "#FFFFFF"
+INK = "#352B35"
+MUTED = "#8B7D86"
+PINK = "#F4B8C5"
+PINK_DARK = "#D97891"
+PEACH = "#F8D5BF"
+LAVENDER = "#E8DDF4"
+LINE = "#F0E5E2"
+DARK = "#4A3545"
+
+LESSONS = {
+    "Korean": [
+        ("안녕하세요", "Hello", "an-nyeong-ha-se-yo"),
+        ("감사합니다", "Thank you", "gam-sa-ham-ni-da"),
+        ("물", "Water", "mul"),
+        ("친구", "Friend", "chin-gu"),
+        ("사랑", "Love", "sa-rang"),
+    ],
+    "Spanish": [
+        ("Hola", "Hello", "oh-la"),
+        ("Gracias", "Thank you", "gra-see-as"),
+        ("Agua", "Water", "ah-gwa"),
+        ("Amigo / Amiga", "Friend", "ah-mee-go / ah-mee-ga"),
+        ("Amor", "Love", "ah-mor"),
+    ],
+    "French": [
+        ("Bonjour", "Hello", "bon-zhoor"),
+        ("Merci", "Thank you", "mehr-see"),
+        ("Eau", "Water", "oh"),
+        ("Ami / Amie", "Friend", "ah-mee"),
+        ("Amour", "Love", "ah-moor"),
+    ],
+    "Japanese": [
+        ("こんにちは", "Hello", "kon-ni-chi-wa"),
+        ("ありがとう", "Thank you", "a-ri-ga-tou"),
+        ("水", "Water", "mi-zu"),
+        ("友達", "Friend", "to-mo-da-chi"),
+        ("愛", "Love", "ai"),
+    ],
+    "Hindi": [
+        ("नमस्ते", "Hello", "namaste"),
+        ("धन्यवाद", "Thank you", "dhanyavaad"),
+        ("पानी", "Water", "paani"),
+        ("दोस्त", "Friend", "dost"),
+        ("प्यार", "Love", "pyaar"),
+    ],
+    "English": [
+        ("Hello", "नमस्ते", "heh-low"),
+        ("Thank you", "धन्यवाद", "thank-yoo"),
+        ("Water", "पानी", "waw-ter"),
+        ("Friend", "दोस्त", "frend"),
+        ("Love", "प्यार", "luv"),
+    ],
+}
+
+def load_data():
+    if os.path.exists(DATA_FILE):
+        try:
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"xp": 0, "streak": 1, "completed": [], "learned": 0}
+
+def save_data():
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+data = load_data()
+
+class Wordora:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Wordora — Learn a little every day")
+        self.root.geometry("1120x740")
+        self.root.minsize(940, 650)
+        self.root.configure(bg=BG)
+        self.language = tk.StringVar(value="Korean")
+        self.page = None
+        self.flash_index = 0
+        self.quiz_questions = []
+        self.quiz_index = 0
+        self.quiz_score = 0
+        self.style = ttk.Style()
+        self.style.theme_use("clam")
+        self.style.configure("Horizontal.TProgressbar", troughcolor="#F5ECEA",
+                             background=PINK_DARK, bordercolor="#F5ECEA",
+                             lightcolor=PINK_DARK, darkcolor=PINK_DARK)
+        self.build_shell()
+        self.show_home()
+
+    def label(self, parent, text, size=11, color=INK, bold=False, **kwargs):
+        return tk.Label(parent, text=text, font=("Segoe UI", size, "bold" if bold else "normal"),
+                        bg=kwargs.pop("bg", parent.cget("bg")), fg=color, **kwargs)
+
+    def card(self, parent, bg=PANEL, padx=20, pady=18):
+        frame = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=LINE)
+        frame.pack_propagate(False)
+        return frame
+
+    def button(self, parent, text, command, bg=DARK, fg="white", width=None):
+        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg,
+                         activebackground=PINK, activeforeground=INK,
+                         relief="flat", bd=0, padx=18, pady=10,
+                         font=("Segoe UI", 10, "bold"), cursor="hand2",
+                         width=width)
+
+    def build_shell(self):
+        top = tk.Frame(self.root, bg=BG)
+        top.pack(fill="x", padx=34, pady=(22, 12))
+        brand = tk.Frame(top, bg=BG)
+        brand.pack(side="left")
+        self.label(brand, "wordora", 25, DARK, True).pack(anchor="w")
+        self.label(brand, "A little progress, every day.", 9, MUTED).pack(anchor="w")
+        right = tk.Frame(top, bg=BG)
+        right.pack(side="right")
+        self.label(right, "🌸 YOUR LEARNING SPACE", 9, PINK_DARK, True).pack(side="left", padx=12)
+        self.lang_menu = ttk.Combobox(right, textvariable=self.language, values=list(LESSONS),
+                                      state="readonly", width=13, font=("Segoe UI", 10))
+        self.lang_menu.pack(side="left")
+        self.lang_menu.bind("<<ComboboxSelected>>", lambda e: self.show_home())
+
+        body = tk.Frame(self.root, bg=BG)
+        body.pack(fill="both", expand=True, padx=34, pady=(5, 25))
+        self.sidebar = tk.Frame(body, bg=BG, width=178)
+        self.sidebar.pack(side="left", fill="y", padx=(0, 22))
+        self.sidebar.pack_propagate(False)
+        self.content = tk.Frame(body, bg=BG)
+        self.content.pack(side="left", fill="both", expand=True)
+
+        self.label(self.sidebar, "MENU", 9, MUTED, True).pack(anchor="w", pady=(12, 14), padx=10)
+        for title, icon, fn in [
+            ("Home", "⌂", self.show_home),
+            ("Learn", "✦", self.show_learn),
+            ("Flashcards", "▤", self.show_flashcards),
+            ("Quick quiz", "◎", self.start_quiz),
+            ("Story mode", "♡", self.show_story),
+            ("My progress", "↗", self.show_progress),
+        ]:
+            b = tk.Button(self.sidebar, text=f" {icon} {title}", command=fn,
+                          anchor="w", bg=BG, fg=DARK, activebackground="#FCE9E9",
+                          activeforeground=DARK, relief="flat", bd=0,
+                          font=("Segoe UI", 11), padx=12, pady=12, cursor="hand2")
+            b.pack(fill="x", pady=2)
+
+        self.label(self.sidebar, "YOUR DAILY GOAL", 9, MUTED, True).pack(anchor="w", padx=10, pady=(34, 8))
+        self.label(self.sidebar, "10 min", 17, DARK, True).pack(anchor="w", padx=10)
+        self.label(self.sidebar, "Small steps count.", 9, MUTED).pack(anchor="w", padx=10, pady=(2, 0))
+
+    def clear(self):
+        for w in self.content.winfo_children():
+            w.destroy()
+
+    def heading(self, title, subtitle):
+        self.label(self.content, title, 24, DARK, True).pack(anchor="w", pady=(8, 3))
+        self.label(self.content, subtitle, 10, MUTED).pack(anchor="w", pady=(0, 18))
+
+    def stats_row(self):
+        row = tk.Frame(self.content, bg=BG)
+        row.pack(fill="x", pady=(0, 18))
+        stats = [("✦", str(data["xp"]), "TOTAL XP", PEACH),
+                 ("♨", str(data["streak"]), "DAY STREAK", PINK),
+                 ("✓", str(data["learned"]), "WORDS LEARNED", LAVENDER)]
+        for icon, value, caption, tint in stats:
+            box = tk.Frame(row, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+            box.pack(side="left", fill="x", expand=True, padx=(0, 12))
+            self.label(box, icon, 15, PINK_DARK, True, bg=PANEL).pack(anchor="w", padx=16, pady=(11, 0))
+            self.label(box, value, 21, DARK, True, bg=PANEL).pack(anchor="w", padx=16)
+            self.label(box, caption, 8, MUTED, True, bg=PANEL).pack(anchor="w", padx=16, pady=(0, 12))
+
+    def show_home(self):
+        self.clear()
+        self.heading("Your learning journey", "A fresh little session is waiting for you.")
+        self.stats_row()
+        hero = tk.Frame(self.content, bg="#FCE8E8", height=190)
+        hero.pack(fill="x", pady=(0, 16))
+        hero.pack_propagate(False)
+        left = tk.Frame(hero, bg="#FCE8E8")
+        left.pack(side="left", fill="both", expand=True, padx=25, pady=22)
+        self.label(left, "TODAY'S SPOTLIGHT", 9, PINK_DARK, True, bg="#FCE8E8").pack(anchor="w")
+        self.label(left, f"Let's learn {self.language.get()}.", 22, DARK, True, bg="#FCE8E8").pack(anchor="w", pady=(9, 4))
+        self.label(left, "Five useful words. One quick quiz. A little more confidence.", 10, MUTED, bg="#FCE8E8").pack(anchor="w")
+        self.button(left, "Start today's lesson →", self.show_learn, DARK).pack(anchor="w", pady=(15, 0))
+        art = tk.Frame(hero, bg="#FCE8E8", width=170)
+        art.pack(side="right", fill="y", padx=18)
+        self.label(art, "✿", 75, PINK_DARK, bg="#FCE8E8").pack(expand=True)
+        bottom = tk.Frame(self.content, bg=BG)
+        bottom.pack(fill="both", expand=True)
+        self.section_card(bottom, "DAILY MISSIONS", [
+            ("01", "Learn 5 new words", "Build your vocabulary", self.show_learn),
+            ("02", "Flip through flashcards", "Remember what you learn", self.show_flashcards),
+            ("03", "Take a quick quiz", "Check your progress", self.start_quiz),
+        ], PEACH)
+        self.section_card(bottom, "YOUR NEXT CHAPTER", [
+            ("♡", "At the café", "Order something with confidence", self.show_story),
+            ("✦", "Travel essentials", "Useful words for your next trip", self.show_story),
+        ], LAVENDER)
+
+    def section_card(self, parent, title, items, tint):
+        box = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+        box.pack(side="left", fill="both", expand=True, padx=(0, 12))
+        self.label(box, title, 9, MUTED, True, bg=PANEL).pack(anchor="w", padx=17, pady=(15, 8))
+        for icon, name, desc, fn in items:
+            line = tk.Frame(box, bg=PANEL)
+            line.pack(fill="x", padx=15, pady=6)
+            self.label(line, icon, 13, PINK_DARK, True, bg=tint, width=3, height=1).pack(side="left", padx=(0, 10))
+            text = tk.Frame(line, bg=PANEL)
+            text.pack(side="left", fill="x", expand=True)
+            self.label(text, name, 10, DARK, True, bg=PANEL).pack(anchor="w")
+            self.label(text, desc, 8, MUTED, bg=PANEL).pack(anchor="w")
+            tk.Button(line, text="›", command=fn, bg=PANEL, fg=PINK_DARK, relief="flat",
+                      font=("Segoe UI", 17, "bold"), cursor="hand2").pack(side="right")
+
+    def show_learn(self):
+        self.clear()
+        self.heading(f"{self.language.get()} • Daily lesson", "Five everyday words to add to your vocabulary.")
+        words = LESSONS[self.language.get()]
+        for i, (word, meaning, sound) in enumerate(words, 1):
+            row = tk.Frame(self.content, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+            row.pack(fill="x", pady=5)
+            self.label(row, f"{i:02}", 10, PINK_DARK, True, bg=PANEL, width=4).pack(side="left", padx=15, pady=13)
+            text = tk.Frame(row, bg=PANEL)
+            text.pack(side="left", fill="x", expand=True, pady=8)
+            self.label(text, word, 16, DARK, True, bg=PANEL).pack(anchor="w")
+            self.label(text, f"{meaning} · {sound}", 9, MUTED, bg=PANEL).pack(anchor="w")
+            self.button(row, "＋ Save", lambda w=word: self.save_word(w), PINK, DARK).pack(side="right", padx=14, pady=10)
+        self.button(self.content, "I've learned these words ✓", self.complete_lesson, DARK).pack(anchor="w", pady=16)
+
+    def save_word(self, word):
+        messagebox.showinfo("Wordora", f"“{word}” is in your practice list!")
+
+    def complete_lesson(self):
+        key = f"{self.language.get()}-{len(data['completed'])+1}"
+        if key not in data["completed"]:
+            data["completed"].append(key)
+            data["xp"] += 25
+            data["learned"] += 5
+            save_data()
+        messagebox.showinfo("Lesson complete!", "Lovely work! +25 XP earned.")
+        self.show_home()
+
+    def show_flashcards(self):
+        self.clear()
+        self.heading("Flashcard studio", "Tap next to reveal a new word. Say it out loud as you practise.")
+        self.flash_index = 0
+        self.flash_revealed = False
+        self.flash_area = tk.Frame(self.content, bg="#FCE8E8", height=310)
+        self.flash_area.pack(fill="x", pady=12)
+        self.flash_area.pack_propagate(False)
+        self.flash_word = self.label(self.flash_area, "", 30, DARK, True, bg="#FCE8E8")
+        self.flash_word.pack(expand=True, pady=(35, 0))
+        self.flash_meaning = self.label(self.flash_area, "", 12, MUTED, bg="#FCE8E8")
+        self.flash_meaning.pack(pady=(0, 35))
+        controls = tk.Frame(self.content, bg=BG)
+        controls.pack(pady=12)
+        self.button(controls, "Reveal meaning", self.reveal_flashcard, PINK, DARK).pack(side="left", padx=6)
+        self.button(controls, "Next card →", self.next_flashcard, DARK).pack(side="left", padx=6)
+        self.update_flashcard()
+
+    def update_flashcard(self):
+        word, meaning, sound = LESSONS[self.language.get()][self.flash_index]
+        self.flash_word.config(text=word)
+        self.flash_meaning.config(text="Tap “Reveal meaning” to check")
+        self.flash_revealed = False
+
+    def reveal_flashcard(self):
+        word, meaning, sound = LESSONS[self.language.get()][self.flash_index]
+        self.flash_meaning.config(text=f"{meaning} · {sound}")
+        self.flash_revealed = True
+
+    def next_flashcard(self):
+        self.flash_index = (self.flash_index + 1) % len(LESSONS[self.language.get()])
+        self.update_flashcard()
+
+    def start_quiz(self):
+        self.clear()
+        self.quiz_questions = random.sample(LESSONS[self.language.get()], len(LESSONS[self.language.get()]))
+        self.quiz_index = 0
+        self.quiz_score = 0
+        self.quiz_screen()
+
+    def quiz_screen(self):
+        self.clear()
+        if self.quiz_index >= len(self.quiz_questions):
+            self.heading("Quiz complete!", "Every question is a chance to learn.")
+            self.label(self.content, f"{self.quiz_score} / {len(self.quiz_questions)} correct", 28, DARK, True).pack(pady=45)
+            self.label(self.content, f"You earned {self.quiz_score * 10} XP.", 12, MUTED).pack()
+            self.button(self.content, "Back to home", self.show_home, DARK).pack(anchor="w", pady=25)
+            data["xp"] += self.quiz_score * 10
+            save_data()
+            return
+        word, answer, sound = self.quiz_questions[self.quiz_index]
+        self.heading(f"Quick quiz • {self.quiz_index+1}/{len(self.quiz_questions)}", "Choose the correct meaning.")
+        box = tk.Frame(self.content, bg="#FCE8E8", height=190)
+        box.pack(fill="x", pady=10)
+        box.pack_propagate(False)
+        self.label(box, "WHAT DOES THIS MEAN?", 9, PINK_DARK, True, bg="#FCE8E8").pack(pady=(28, 8))
+        self.label(box, word, 29, DARK, True, bg="#FCE8E8").pack()
+        choices = [answer] + [x[1] for x in LESSONS[self.language.get()] if x[1] != answer]
+        random.shuffle(choices)
+        for choice in choices:
+            self.button(self.content, choice, lambda c=choice, a=answer: self.answer_quiz(c, a), PANEL, DARK).pack(fill="x", pady=5)
+    def answer_quiz(self, choice, answer):
+        if choice == answer:
+            self.quiz_score += 1
+            messagebox.showinfo("Correct!", "That's right! +10 points.")
+        else:
+            messagebox.showinfo("Keep going!", f"The correct answer is: {answer}")
+        self.quiz_index += 1
+        self.quiz_screen()
+
+    def show_story(self):
+        self.clear()
+        self.heading("Story mode", "A tiny real-life conversation. Pick a scene and practise.")
+        scenes = [
+            ("☕", "At the café", "You want to order a drink.", "Hello! I'd like a coffee, please.", "안녕하세요! 커피 주세요."),
+            ("✈", "At the airport", "You need to ask where the gate is.", "Where is gate number two?", "2번 게이트는 어디예요?"),
+            ("♡", "Meeting a friend", "You are greeting someone new.", "Nice to meet you!", "만나서 반가워요!"),
+        ]
+        for icon, title, desc, line1, line2 in scenes:
+            box = tk.Frame(self.content, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+            box.pack(fill="x", pady=7)
+            self.label(box, icon, 20, PINK_DARK, bg=PANEL, width=3).pack(side="left", padx=16, pady=18)
+            mid = tk.Frame(box, bg=PANEL)
+            mid.pack(side="left", fill="x", expand=True, pady=12)
+            self.label(mid, title, 13, DARK, True, bg=PANEL).pack(anchor="w")
+            self.label(mid, desc, 9, MUTED, bg=PANEL).pack(anchor="w")
+            self.button(box, "Practise", lambda a=line1, b=line2, t=title: self.story_dialog(t, a, b), PINK, DARK).pack(side="right", padx=15)
+        self.label(self.content, "Tip: Read each line slowly, then try saying it without looking.", 9, MUTED).pack(anchor="w", pady=16)
+
+    def story_dialog(self, title, english, target):
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.configure(bg=BG)
+        win.geometry("440x250")
+        self.label(win, title, 18, DARK, True).pack(pady=(22, 12))
+        self.label(win, english, 13, INK, True).pack(pady=8)
+        self.label(win, target, 18, PINK_DARK, True).pack(pady=8)
+        self.label(win, "Read it once, then repeat it from memory.", 9, MUTED).pack(pady=6)
+        self.button(win, "Got it", win.destroy, DARK).pack(pady=12)
+
+    def show_progress(self):
+        self.clear()
+        self.heading("Your progress", "Consistency matters more than perfection.")
+        self.stats_row()
+        box = tk.Frame(self.content, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+        box.pack(fill="x", pady=8)
+        self.label(box, "YOUR LEARNING MILESTONES", 9, MUTED, True, bg=PANEL).pack(anchor="w", padx=20, pady=(18, 12))
+        milestones = [("First steps", "Complete your first lesson", data["learned"] >= 5),
+                      ("Word collector", "Learn 20 words", data["learned"] >= 20),
+                      ("XP explorer", "Earn 100 XP", data["xp"] >= 100)]
+        for title, desc, done in milestones:
+            line = tk.Frame(box, bg=PANEL)
+            line.pack(fill="x", padx=20, pady=9)
+            self.label(line, "✓" if done else "○", 16, PINK_DARK if done else MUTED, True, bg=PANEL).pack(side="left", padx=(0, 12))
+            self.label(line, title, 11, DARK, True, bg=PANEL).pack(side="left")
+            self.label(line, desc, 9, MUTED, bg=PANEL).pack(side="left", padx=12)
+        self.label(box, f"Lessons completed: {len(data['completed'])}", 10, DARK, True, bg=PANEL).pack(anchor="w", padx=20, pady=18)
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = Wordora(root)
+    root.mainloop()
