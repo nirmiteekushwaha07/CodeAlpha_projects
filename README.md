@@ -322,3 +322,171 @@ Project: FitTrack
 Version configured in buildozer.spec: 1.0.0
 License: Not specified in the supplied source. Add a license file before publishing or distributing the project publicly.
 
+WORDORA — Language Learning Desktop App
+
+WORDORA is a beginner-friendly language-learning desktop application built with Python and Tkinter. It has a soft pastel interface and provides short vocabulary lessons, flashcards, a multiple-choice quiz, simple conversation practice, and a basic progress dashboard.
+
+
+Features
+
+
+Home dashboard: shows total XP, day-streak value, and words learned.
+
+Daily lesson: five starter words for the selected language, with meanings and pronunciation hints.
+
+Flashcards: reveal the meaning and pronunciation, then move to the next card.
+
+Quick quiz: multiple-choice vocabulary quiz with XP points.
+
+Story mode: short practice dialogues for a café, airport, and meeting a friend.
+
+Progress: displays learning milestones.
+
+Languages: Korean, Spanish, French, Japanese, Hindi, and English.
+
+Local progress file: progress is stored in wordora_progress.json in the working directory when the app saves progress.
+
+
+Requirements
+
+
+Python 3.9 or newer (Python 3 is recommended).
+
+Tkinter, which is included with many standard Python installations.
+
+No third-party Python packages are required.
+
+
+Project structure
+
+WORDORA/
+├── main.py                 # Main application source code
+├── README.md               # Project overview and run instructions
+├── requirements.txt        # Third-party dependencies (none currently)
+└── .gitignore              # Files that should not be committed
+
+How to run
+
+Windows
+
+
+Install Python 3 from https://www.python.org/downloads/.
+
+
+During installation, enable Add Python to PATH.
+
+
+Open Command Prompt or PowerShell in the project folder.
+
+
+Run:
+
+python main.py
+If python is not recognized, try py main.py.
+
+
+
+macOS
+
+
+Install Python 3 if it is not already installed.
+
+
+Open Terminal and move into the project folder.
+
+
+Run:
+
+python3 main.py
+
+
+Ubuntu / Debian Linux
+
+
+Install Python and Tkinter:
+
+sudo apt update
+sudo apt install python3 python3-tk
+
+Open a terminal in the project folder and run:
+
+python3 main.py
+
+
+
+WORDORA is a Tkinter desktop GUI application. It does not run as a website in a browser and this source code does not directly create an Android APK.
+
+
+
+How to use the app
+
+
+Start the app using the command above.
+
+Choose a language from the dropdown at the top-right.
+
+Use the left menu to open Home, Learn, Flashcards, Quick quiz, Story mode, or My progress.
+
+In Learn, read the five words and select I've learned these words to record lesson completion.
+
+In Flashcards, select Reveal meaning, then Next card.
+
+In Quick quiz, select the meaning that matches the displayed word.
+
+In My progress, review XP, learned-word totals, and milestones.
+
+
+Progress data
+
+The app reads and writes wordora_progress.json in its current working directory. The file is created when progress is saved. It contains local app progress such as XP, streak value, completed lesson identifiers, and learned-word count.
+
+
+If you want to reset local progress, close the app and delete wordora_progress.json. The app will start with default progress next time.
+
+
+Current scope and known limitations
+
+This repository packages the current source as provided. A few controls are currently placeholders or simplified:
+
+
+
+The Save button in the lesson currently displays a confirmation message; it does not maintain a persistent saved-word list.
+
+The streak value is currently a stored display value and is not calculated from calendar dates.
+
+Story-mode dialogue examples currently show Korean text, regardless of the language selected in the dropdown.
+
+The app uses local JSON storage; it does not include accounts, cloud sync, or a backend service.
+
+
+Upload to GitHub
+
+
+Create a new repository on https://github.com/new (for example, name it WORDORA).
+
+
+Extract this project ZIP.
+
+
+Open a terminal in the extracted WORDORA folder.
+
+
+Run these commands, replacing the URL with your own repository URL:
+
+git init
+git add .
+git commit -m "Initial commit: WORDORA language learning app"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/WORDORA.git
+git push -u origin main
+
+
+You can also upload the extracted files using GitHub's Add file → Upload files option in the repository page.
+
+
+License
+
+No license has been specified yet. Add a license file before allowing others to reuse, modify, or distribute the project under explicit terms.
+
+
+
